@@ -1,0 +1,12 @@
+{
+  "manifest_version": 3,
+  "name": "Черновик для HSE Design",
+  "description": "Соберите лонгрид из JSON и локальных изображений. Импорт в пустой черновик по вашему подтверждению.",
+  "version": "0.2.0",
+  "minimum_chrome_version": "106",
+  "permissions": ["activeTab", "scripting"],
+  "background": { "service_worker": "start.js" },
+  "action": { "default_title": "Проверить и собрать черновик" },
+  "icons": { "16":"icon16.png", "48":"icon48.png", "128":"icon128.png" },
+  "content_security_policy": { "extension_pages":"default-src 'self'; script-src 'self'; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'" }
+}

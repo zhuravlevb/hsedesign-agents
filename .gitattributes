@@ -1,0 +1,8 @@
+* text=auto eol=lf
+*.png binary
+*.gif binary
+*.jpg binary
+*.jpeg binary
+extension/sample.mjs linguist-generated=true
+HSE-Design-Preview.html linguist-generated=true
+extension/model.mjs linguist-generated=true

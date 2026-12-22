@@ -1,0 +1,224 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "HSE Design Draft v1",
+  "description": "Additional checks in scripts/model.mjs cover asset headers, byte limits, UTF-16 lengths and distinct section names.",
+  "type": "object",
+  "required": [
+    "version",
+    "title",
+    "blocks"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 150,
+      "pattern": "^(?![\\s\\S]*[<>\\u0000-\\u0008\\u000b\\u000c\\u000e-\\u001f])(?=[\\s\\S]*\\S)"
+    },
+    "blocks": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 100,
+      "items": {
+        "oneOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "type",
+              "text"
+            ],
+            "properties": {
+              "type": {
+                "const": "text"
+              },
+              "anchor": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 60,
+                "pattern": "^(?![\\s\\S]*[<>\\u0000-\\u0008\\u000b\\u000c\\u000e-\\u001f])(?=[\\s\\S]*\\S)"
+              },
+              "text": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2400,
+                "pattern": "^(?![\\s\\S]*[<>\\u0000-\\u0008\\u000b\\u000c\\u000e-\\u001f])(?=[\\s\\S]*\\S)"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "type",
+              "text",
+              "format"
+            ],
+            "properties": {
+              "type": {
+                "const": "text"
+              },
+              "anchor": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 60,
+                "pattern": "^(?![\\s\\S]*[<>\\u0000-\\u0008\\u000b\\u000c\\u000e-\\u001f])(?=[\\s\\S]*\\S)"
+              },
+              "text": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2400,
+                "pattern": "^(?:[^<>\\u0000-\\u0008\\u000b\\u000c\\u000e-\\u001f]|</?(?:h3|b|strong|i|em)>|<br>)+$",
+                "description": "Attribute-free paired tags. Use literal Unicode and <br> for line breaks. The CLI checks nesting and rejects encoded entities."
+              },
+              "format": {
+                "const": "html"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "type",
+              "text"
+            ],
+            "properties": {
+              "type": {
+                "const": "heading"
+              },
+              "anchor": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 60,
+                "pattern": "^(?![\\s\\S]*[<>\\u0000-\\u0008\\u000b\\u000c\\u000e-\\u001f])(?=[\\s\\S]*\\S)"
+              },
+              "text": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 800,
+                "pattern": "^(?![\\s\\S]*[<>\\u0000-\\u0008\\u000b\\u000c\\u000e-\\u001f])(?=[\\s\\S]*\\S)"
+              },
+              "color": {
+                "type": "string",
+                "pattern": "^#[a-fA-F0-9]{6}$"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "type",
+              "files"
+            ],
+            "properties": {
+              "type": {
+                "const": "image"
+              },
+              "anchor": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 60,
+                "pattern": "^(?![\\s\\S]*[<>\\u0000-\\u0008\\u000b\\u000c\\u000e-\\u001f])(?=[\\s\\S]*\\S)"
+              },
+              "files": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 1,
+                "items": {
+                  "type": "string",
+                  "minLength": 5,
+                  "maxLength": 175,
+                  "pattern": "^[^./\\\\:*?\"|<>\\u0000-\\u001f][^/\\\\:*?\"|<>\\u0000-\\u001f]*\\.(?:[Pp][Nn][Gg]|[Gg][Ii][Ff]|[Jj][Pp][Ee]?[Gg])$"
+                }
+              },
+              "caption": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200,
+                "pattern": "^(?![\\s\\S]*[<>\\u0000-\\u0008\\u000b\\u000c\\u000e-\\u001f])(?=[\\s\\S]*\\S)"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "type",
+              "files"
+            ],
+            "properties": {
+              "type": {
+                "const": "pair"
+              },
+              "anchor": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 60,
+                "pattern": "^(?![\\s\\S]*[<>\\u0000-\\u0008\\u000b\\u000c\\u000e-\\u001f])(?=[\\s\\S]*\\S)"
+              },
+              "files": {
+                "type": "array",
+                "minItems": 2,
+                "maxItems": 2,
+                "items": {
+                  "type": "string",
+                  "minLength": 5,
+                  "maxLength": 175,
+                  "pattern": "^[^./\\\\:*?\"|<>\\u0000-\\u001f][^/\\\\:*?\"|<>\\u0000-\\u001f]*\\.(?:[Pp][Nn][Gg]|[Gg][Ii][Ff]|[Jj][Pp][Ee]?[Gg])$"
+                }
+              },
+              "caption": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200,
+                "pattern": "^(?![\\s\\S]*[<>\\u0000-\\u0008\\u000b\\u000c\\u000e-\\u001f])(?=[\\s\\S]*\\S)"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "type",
+              "files"
+            ],
+            "properties": {
+              "type": {
+                "const": "slider"
+              },
+              "anchor": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 60,
+                "pattern": "^(?![\\s\\S]*[<>\\u0000-\\u0008\\u000b\\u000c\\u000e-\\u001f])(?=[\\s\\S]*\\S)"
+              },
+              "files": {
+                "type": "array",
+                "minItems": 2,
+                "maxItems": 15,
+                "items": {
+                  "type": "string",
+                  "minLength": 5,
+                  "maxLength": 175,
+                  "pattern": "^[^./\\\\:*?\"|<>\\u0000-\\u001f][^/\\\\:*?\"|<>\\u0000-\\u001f]*\\.(?:[Pp][Nn][Gg]|[Gg][Ii][Ff]|[Jj][Pp][Ee]?[Gg])$"
+                }
+              },
+              "caption": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200,
+                "pattern": "^(?![\\s\\S]*[<>\\u0000-\\u0008\\u000b\\u000c\\u000e-\\u001f])(?=[\\s\\S]*\\S)"
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+}

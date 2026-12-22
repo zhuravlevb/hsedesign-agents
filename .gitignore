@@ -1,0 +1,12 @@
+.DS_Store
+Thumbs.db
+node_modules/
+.env
+.env.*
+*.log
+*.zip
+preview*.html
+*.hse.json
+!examples/*.hse.json
+work/
+outputs/

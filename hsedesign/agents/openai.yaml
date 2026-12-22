@@ -1,0 +1,4 @@
+interface:
+  display_name: "HSE Design"
+  short_description: "Собрать презентацию для редактора HSE Design"
+  default_prompt: "Используй $hsedesign и собери из моих материалов презентацию для HSE Design с локальным превью."
