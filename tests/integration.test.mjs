@@ -80,10 +80,26 @@ function fixture(opts={}){
         done('file'+uploads.length)
       }}
   }}
-  const modules={99655:{API,ProjectAPI,Endpoints:endpoints},35559:{A:()=>api},97862:{BRGUploader}}
-  function load(n){return modules[n]}
-  load.m={99655:'/api/project/Get /longreads /geograffee',35559:'addLongReadPost addManyLongReadPost api/post/Add',97862:'BRGUploader /upload/'}
-  if(opts.unknown)load.m[35559]='changed'
+  // Rspack exposes factories in load.m. Inspect source without running them.
+  const [apiId,blocksId,uploadId]=opts.ids || [99655,89438,97862]
+  const modules={
+    [apiId]:{API,ProjectAPI,Endpoints:{...endpoints,...opts.hosts}},
+    [blocksId]:{A:()=>({...api,...opts.methods})},
+    [uploadId]:{BRGUploader}
+  }
+  const loaded=[]
+  function load(n){loaded.push(Number(n));return modules[n]}
+  load.m={
+    [apiId](e){e.ProjectAPI='/api/project/Get';e.Endpoints=['/longreads','/geograffee']},
+    [blocksId](){return {addLongReadPost:'api/post/Add',addManyLongReadPost:'api/post/AddMany',get:'api/post/GetMany'}},
+    [uploadId](e){e.BRGUploader={uploadURL:'/upload/'}},
+    7(){return ['addLongReadPost','addManyLongReadPost','api/post/Add']},
+    8(){return ['/longreads','/geograffee','/api/project/Get']},
+    9(){return ['BRGUploader','/upload/']}
+  }
+  if(opts.unknown)delete load.m[blocksId]
+  if(opts.duplicate)load.m[123]=load.m[blocksId]
+  if(opts.noExport)modules[blocksId]={}
   const chunks=[]
   chunks.push=entry=>{entry[2](load);return Array.prototype.push.call(chunks,entry)}
   // Mirror the isolated function serialization used by scripting.executeScript.
@@ -97,7 +113,7 @@ function fixture(opts={}){
   const inspect=()=>send({op:'inspect'})
   const run=async (plan=doc,params={})=>transfer({plan,send,readAsset:asset,initial:await inspect(),
     progress:()=>{},stop:()=>false,...params})
-  return {run,inspect,send,log,rows,keys,uploads,project,location,chunks}
+  return {run,inspect,send,log,rows,keys,uploads,project,location,chunks,loaded}
 }
 test('Демо и валидатор совпадают с файлами выдачи',async()=>{
   assert.deepEqual(doc,normalize(example))
@@ -145,6 +161,35 @@ test('Проверка читает только проект и список б
   assert.deepEqual(f.log,['project','read'])
   assert.deepEqual(f.keys,[])
   assert.equal(f.chunks.length,0)
+})
+test('Сборки с разными номерами модулей проходят проверку без вызова посторонних модулей',async()=>{
+  for(const ids of [[99655,35559,97862],[99655,89438,97862],[321,654,987]]){
+    const f=fixture({ids})
+    assert.equal((await f.inspect()).ok,true)
+    assert.deepEqual(f.loaded,ids)
+    assert.deepEqual(f.log,['project','read'])
+    assert.equal(await f.run(),6)
+  }
+})
+test('При пропаже, дублировании или несовместимости модулей запросы не уходят',async()=>{
+  for(const [opts,code] of [
+    [{unknown:true},'BLOCKS'],
+    [{duplicate:true},'BLOCKS-AMBIGUOUS'],
+    [{noExport:true},'BLOCKS-EXPORT'],
+    [{methods:{addLongReadPost(){}}},'BLOCKS-SIGNATURE'],
+    [{methods:{addManyLongReadPost:{length:19}}},'BLOCKS-SIGNATURE'],
+    [{hosts:{longread:'https://example.com/longreads'}},'ENDPOINTS']
+  ]){
+    const f=fixture(opts)
+    const result=await f.inspect()
+    assert.equal(result.ok,false)
+    assert.ok(result.error.includes('[HSE-'+code+']'),result.error)
+    if(opts.unknown || opts.duplicate)assert.deepEqual(f.loaded,[])
+    assert.deepEqual(f.log,[])
+    assert.deepEqual(f.keys,[])
+    assert.deepEqual(f.uploads,[])
+    assert.equal(f.chunks.length,0)
+  }
 })
 test('Сохраняет шесть блоков и порядок кадров, затем запрещает повтор',async()=>{
   const f=fixture()

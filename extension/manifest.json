@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Черновик для HSE Design",
   "description": "Соберите лонгрид из JSON и локальных изображений. Импорт в пустой черновик по вашему подтверждению.",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "minimum_chrome_version": "106",
   "permissions": ["activeTab", "scripting"],
   "background": { "service_worker": "start.js" },

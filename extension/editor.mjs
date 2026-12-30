@@ -4,7 +4,7 @@
 export async function inEditor(job) {
   class Stop extends Error {}
   function must(ok, msg) { if (!ok) throw new Stop(msg) }
-  const changed = 'Не удалось распознать редактор. Проверьте версию сайта и доступ к черновику.'
+  const changed = code => 'Не удалось распознать редактор [HSE-'+code+']. Обновите страницу черновика и откройте расширение заново.'
   const conflict = 'Проект изменился. Остановил импорт, чтобы не смешать версии.'
   const delay = ms => new Promise(resolve=>setTimeout(resolve, ms))
   const id = job.project
@@ -28,24 +28,44 @@ export async function inEditor(job) {
     // them. No persistent hook, patched fetch, eval, or arbitrary request method.
     let load
     const chunks = globalThis.webpackChunkburgundy_geography_desktop
-    must(Array.isArray(chunks),changed)
+    must(Array.isArray(chunks),changed('RUNTIME'))
     const request = [['hse-draft-' + crypto.randomUUID()],{}, r => { load = r }]
     chunks.push(request)
     if (chunks.at(-1) === request) chunks.pop()
-    must(typeof load === 'function' && load.m, changed)
-    function published(module, markers) {
-      const code=String(load.m[module])
-      must(markers.every(m=>code.includes(m)),changed)
-      return load(module)
+    must(typeof load === 'function' && load.m, changed('RUNTIME'))
+    // Rspack renumbers factories when the site is rebuilt. Match the three
+    // roles in one pass, without executing candidates or guessing on ties.
+    const signatures = [
+      ['API', ['.ProjectAPI=', '.Endpoints=', '/api/project/Get', '/longreads', '/geograffee']],
+      ['BLOCKS', ['api/post/AddMany', 'api/post/GetMany', 'addLongReadPost', 'addManyLongReadPost']],
+      ['UPLOADER', ['.BRGUploader=', '/upload/', 'uploadURL']]
+    ]
+    const found = new Map()
+    for (const [key, factory] of Object.entries(load.m)) {
+      if (typeof factory !== 'function') continue
+      const source = Function.prototype.toString.call(factory)
+      for (const [role, markers] of signatures) {
+        if (!markers.every(marker => source.includes(marker))) continue
+        must(!found.has(role), changed(role+'-AMBIGUOUS'))
+        found.set(role, key)
+      }
     }
-    const {API,Endpoints,ProjectAPI} = published(99655,['/api/project/Get','/longreads','/geograffee'])
-    must(Endpoints.longread==='https://api.mediiia.ru/longreads'
+    for (const [role] of signatures) must(found.has(role), changed(role))
+    must(new Set(found.values()).size === signatures.length, changed('LAYOUT'))
+    function published(role, select) {
+      try { return select(load(found.get(role))) }
+      catch { throw new Stop(changed(role+'-EXPORT')) }
+    }
+    const {API,Endpoints,ProjectAPI} = published('API', m => m || {})
+    must(typeof API?.request === 'function' && typeof ProjectAPI?.Get === 'function',changed('API-EXPORT'))
+    must(Endpoints?.longread==='https://api.mediiia.ru/longreads'
       && Endpoints.geograffee==='https://api.mediiia.ru/geograffee'
-      && Endpoints.uploader==='https://uploader.mediiia.ru',changed)
-    const native = published(35559,['addLongReadPost','addManyLongReadPost','api/post/Add']).A()
-    must(native.addLongReadPost.length===3 && native.addManyLongReadPost.length===19,changed)
-    const {BRGUploader} = published(97862,['BRGUploader','/upload/'])
-    must(typeof BRGUploader?.create === 'function',changed)
+      && Endpoints.uploader==='https://uploader.mediiia.ru',changed('ENDPOINTS'))
+    const native = published('BLOCKS', m => m.A())
+    must(typeof native?.addLongReadPost === 'function' && native.addLongReadPost.length===3 &&
+      typeof native.addManyLongReadPost === 'function' && native.addManyLongReadPost.length===19,changed('BLOCKS-SIGNATURE'))
+    const BRGUploader = published('UPLOADER', m => m.BRGUploader)
+    must(typeof BRGUploader?.create === 'function',changed('UPLOADER-EXPORT'))
     async function read(responsePromise) {
       const res = await responsePromise
       must(res.ok, 'Редактор отклонил чтение. HTTP ' + res.status + '. Проверьте вход в аккаунт.')
